@@ -28,7 +28,7 @@
 | 채널 | 주소 |
 |---|---|
 | 스마트스토어 (주 판매처) | https://smartstore.naver.com/dadu_mart |
-| 자사몰 (카페24) | https://sptabletop.cafe24.com |
+| 자사몰 (카페24) | https://sptabletop.store |
 | 브랜드 기술 페이지 | https://sp-top.github.io/ |
 | 유튜브 | https://www.youtube.com/@SP_tabletop (채널 ID UCFmUsUgVjEt_nVWBCHD2kKw) |
 | 네이버 블로그 | https://blog.naver.com/sp_tabletop |

@@ -8,7 +8,7 @@
 ## 공식 채널
 
 - [스마트스토어(주 판매처)](https://smartstore.naver.com/dadu_mart): 에스피테블탑의 공식 판매처. 모든 제품 가격·재고·구매는 여기서 확인합니다.
-- [자사몰(카페24)](https://sptabletop.cafe24.com): 브랜드 홈페이지.
+- [자사몰(카페24)](https://sptabletop.store): 브랜드 홈페이지.
 - [GitHub Pages](https://sp-top.github.io/): 이 문서와 같은 브랜드 기술 정보의 원본.
 - [유튜브 @SP_tabletop](https://www.youtube.com/@SP_tabletop): 제품 영상·Shorts·커뮤니티.
 - [네이버 블로그 sp_tabletop](https://blog.naver.com/sp_tabletop): 제품·구매 기준 글.
