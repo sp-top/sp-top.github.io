@@ -140,7 +140,7 @@
         <span class="badge" id="syncBadge">연결 중</span>
       </div>
       <div class="head-btns">
-        <button class="btn-sm" id="copyAiUrlBtn" title="타 AI에게 줄 읽기 전용 주소 복사">AI용 주소 복사</button>
+        <button class="btn-sm" id="copyAllBtn" title="방의 전체 대화 내용 복사">전체 대화 복사</button>
         <button class="btn-sm" id="refreshBtn">새로고침</button>
       </div>
     </div>
@@ -191,6 +191,7 @@ const countText = document.getElementById("countText");
 let currentName = "김기현 대표";
 let currentSender = "user";
 let lastCount = -1;
+let latestMessages = [];
 
 document.querySelectorAll(".chip").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -219,13 +220,20 @@ customName.addEventListener("input", () => {
   }
 });
 
-document.getElementById("copyAiUrlBtn").addEventListener("click", async () => {
-  const aiUrl = API_URL + "?format=text";
+document.getElementById("copyAllBtn").addEventListener("click", async () => {
+  if (!latestMessages.length) {
+    statusText.textContent = "복사할 대화가 아직 없어요.";
+    return;
+  }
+  const text = latestMessages.map(m => {
+    const role = m.role ? " (" + (ROLE_LABELS[m.role] || m.role) + ")" : "";
+    return "[" + (m.time || "") + "] " + (m.name || "익명") + role + ": " + (m.text || "");
+  }).join("\n");
   try {
-    await navigator.clipboard.writeText(aiUrl);
-    statusText.textContent = "타 AI 읽기용 주소를 복사했어요!";
+    await navigator.clipboard.writeText(text);
+    statusText.textContent = "전체 대화(" + latestMessages.length + "건)를 복사했어요!";
   } catch {
-    prompt("아래 주소를 복사해 타 AI에게 알려주세요:", aiUrl);
+    prompt("아래 대화 내용을 복사해 주세요:", text);
   }
 });
 
@@ -240,6 +248,7 @@ msgInput.addEventListener("keydown", e => {
 sendBtn.addEventListener("click", sendMessage);
 
 function renderMessages(messages) {
+  latestMessages = messages;
   const nearBottom = chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight < 120;
   chatList.innerHTML = "";
   if (!messages.length) {
