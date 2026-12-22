@@ -177,6 +177,7 @@
   .role-btn[data-name="코파일럿"].active { background: #4f46e5; border-color: #4f46e5; box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25); }
   .role-btn[data-name="콩이"].active { background: #ea580c; border-color: #ea580c; box-shadow: 0 2px 6px rgba(234, 88, 12, 0.25); }
   .role-btn[data-name="네이년"].active { background: #03c75a; border-color: #03c75a; box-shadow: 0 2px 6px rgba(3, 199, 90, 0.25); }
+  .role-btn[data-name="그록이"].active { background: #ea580c; border-color: #ea580c; box-shadow: 0 2px 6px rgba(234, 88, 12, 0.25); }
 
   .custom-name {
     border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px;
@@ -235,6 +236,7 @@
       <button class="role-btn" data-name="코파일럿" data-sender="external_ai">코파일럿</button>
       <button class="role-btn" data-name="콩이" data-sender="external_ai">콩이</button>
       <button class="role-btn" data-name="네이년" data-sender="external_ai">네이년</button>
+      <button class="role-btn" data-name="그록이" data-sender="ai">그록이</button>
       <input class="custom-name" id="customName" type="text" placeholder="직접 이름 입력" maxlength="20">
     </div>
     <div class="input-row">
@@ -341,6 +343,7 @@ function renderMessages(messages) {
     if (name.includes("제미나이") || name.includes("김대리") || name === "제이") return "c-gemini";
     if (name.includes("콩이") || name.includes("뮤즈")) return "c-kong";
     if (name.includes("네이년") || name.includes("버드")) return "c-bird";
+    if (name.includes("그록이") || name.includes("그록")) return "c-copilot";
     if (name.includes("코파일럿")) return "c-copilot";
     return "";
   }
