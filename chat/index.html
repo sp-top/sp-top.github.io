@@ -184,6 +184,35 @@
     font-size: 12px; width: 108px; background: #ffffff; color: var(--ink);
   }
   .input-row { display: flex; gap: 8px; align-items: flex-end; }
+  .img-btn {
+    border: 1.5px solid #bbf7d0; background: #f0fdf4; color: #15803d;
+    border-radius: 13px; width: 42px; height: 42px; font-size: 19px;
+    cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .img-btn:active { background: #dcfce7; }
+  .img-preview-bar {
+    display: none; align-items: center; gap: 8px; padding: 6px 10px;
+    background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 11px; font-size: 12px; color: #15803d;
+  }
+  .img-preview-bar.show { display: flex; }
+  .img-preview-bar img {
+    width: 40px; height: 40px; object-fit: cover; border-radius: 7px; border: 1px solid #86efac;
+  }
+  .img-preview-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .img-clear-btn {
+    border: none; background: transparent; color: #64748b; font-size: 16px; cursor: pointer; padding: 2px 6px;
+  }
+  .chat-img-wrap { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+  .chat-img-wrap:first-child { margin-top: 0; }
+  .chat-img {
+    max-width: 100%; max-height: 280px; border-radius: 10px; display: block;
+    object-fit: cover; border: 1px solid rgba(15, 23, 42, 0.08); background: #f8fafc;
+  }
+  .chat-img-link {
+    font-size: 11px; color: #0f766e; text-decoration: none; align-self: flex-start;
+  }
+  .msg.me .chat-img-link { color: #dcfce7; }
+  .chat-img-link:hover { text-decoration: underline; }
   textarea {
     flex: 1; border: 1.5px solid #bbf7d0; border-radius: 13px;
     padding: 10px 12px; font-size: 14px; font-family: inherit; resize: none;
@@ -239,8 +268,15 @@
       <button class="role-btn" data-name="그록이" data-sender="ai">그록이</button>
       <input class="custom-name" id="customName" type="text" placeholder="직접 이름 입력" maxlength="20">
     </div>
+    <div class="img-preview-bar" id="imgPreviewBar">
+      <img id="imgPreviewThumb" alt="첨부 미리보기">
+      <span class="img-preview-name" id="imgPreviewName"></span>
+      <button class="img-clear-btn" id="imgClearBtn" type="button" title="첨부 취소">×</button>
+    </div>
     <div class="input-row">
-      <textarea id="msgInput" rows="1" placeholder="여기에 글이나 타 AI 의견을 남기세요 (케이가 10분마다 확인해 답글을 답니다)"></textarea>
+      <input id="imgInput" type="file" accept="image/*" hidden>
+      <button class="img-btn" id="imgBtn" type="button" title="사진 첨부">📷</button>
+      <textarea id="msgInput" rows="1" placeholder="글이나 사진을 남기세요 (케이가 10분마다 확인해 답글을 답니다)"></textarea>
       <button class="send-btn" id="sendBtn">전송</button>
     </div>
     <div class="status">
@@ -261,11 +297,72 @@ const sendBtn = document.getElementById("sendBtn");
 const customName = document.getElementById("customName");
 const statusText = document.getElementById("statusText");
 const countText = document.getElementById("countText");
+const imgBtn = document.getElementById("imgBtn");
+const imgInput = document.getElementById("imgInput");
+const imgPreviewBar = document.getElementById("imgPreviewBar");
+const imgPreviewThumb = document.getElementById("imgPreviewThumb");
+const imgPreviewName = document.getElementById("imgPreviewName");
+const imgClearBtn = document.getElementById("imgClearBtn");
 
 let currentName = "김기현 대표";
 let currentSender = "user";
 let lastCount = -1;
 let latestMessages = [];
+let pendingImage = null;
+
+function clearPendingImage() {
+  pendingImage = null;
+  imgInput.value = "";
+  imgPreviewBar.classList.remove("show");
+  imgPreviewThumb.removeAttribute("src");
+  imgPreviewName.textContent = "";
+}
+
+function compressImage(file, maxDim = 1280, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        resolve({ dataUrl, mimeType: "image/jpeg", name: file.name || "photo.jpg" });
+      };
+      img.onerror = () => reject(new Error("이미지 읽기 실패"));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error("파일 읽기 실패"));
+    reader.readAsDataURL(file);
+  });
+}
+
+imgBtn.addEventListener("click", () => imgInput.click());
+imgClearBtn.addEventListener("click", clearPendingImage);
+imgInput.addEventListener("change", async () => {
+  const file = imgInput.files && imgInput.files[0];
+  if (!file) return;
+  statusText.textContent = "사진 압축 중...";
+  try {
+    pendingImage = await compressImage(file);
+    imgPreviewThumb.src = pendingImage.dataUrl;
+    imgPreviewName.textContent = pendingImage.name;
+    imgPreviewBar.classList.add("show");
+    statusText.textContent = "사진 준비 완료! 전송 버튼을 눌러 주세요.";
+  } catch (err) {
+    clearPendingImage();
+    statusText.textContent = "사진 처리에 실패했어요. 다른 이미지를 골라 주세요.";
+  }
+});
 
 document.querySelectorAll(".chip").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -382,7 +479,36 @@ function renderMessages(messages) {
 
     const bubble = document.createElement("div");
     bubble.className = "bubble";
-    bubble.textContent = m.text || "";
+    if (m.text) {
+      const txtEl = document.createElement("div");
+      txtEl.textContent = m.text;
+      bubble.appendChild(txtEl);
+    }
+    if (m.imageUrl || m.imageViewUrl) {
+      const wrap = document.createElement("div");
+      wrap.className = "chat-img-wrap";
+      const link = document.createElement("a");
+      link.href = m.imageViewUrl || m.imageUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      if (m.imageUrl) {
+        const img = document.createElement("img");
+        img.className = "chat-img";
+        img.src = m.imageUrl;
+        img.alt = m.imageName || "첨부 이미지";
+        img.loading = "lazy";
+        link.appendChild(img);
+        wrap.appendChild(link);
+      }
+      const txtLink = document.createElement("a");
+      txtLink.className = "chat-img-link";
+      txtLink.href = m.imageViewUrl || m.imageUrl;
+      txtLink.target = "_blank";
+      txtLink.rel = "noopener noreferrer";
+      txtLink.textContent = "↗ 원본 사진 보기" + (m.imageName ? " (" + m.imageName + ")" : "");
+      wrap.appendChild(txtLink);
+      bubble.appendChild(wrap);
+    }
     row.appendChild(bubble);
 
     chatList.appendChild(row);
@@ -413,9 +539,10 @@ async function loadMessages(manual = false) {
 
 async function sendMessage() {
   const text = msgInput.value.trim();
-  if (!text || sendBtn.disabled) return;
+  const imgToSend = pendingImage;
+  if ((!text && !imgToSend) || sendBtn.disabled) return;
   sendBtn.disabled = true;
-  statusText.textContent = "전송 중...";
+  statusText.textContent = imgToSend ? "사진 업로드 및 전송 중..." : "전송 중...";
   try {
     const payload = {
       name: currentName,
@@ -423,6 +550,9 @@ async function sendMessage() {
       sender: currentSender,
       text: text
     };
+    if (imgToSend) {
+      payload.image = imgToSend;
+    }
     const res = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -431,11 +561,12 @@ async function sendMessage() {
     const data = await res.json();
     if (data && data.ok) {
       msgInput.value = "";
+      clearPendingImage();
       statusText.textContent = "전송 완료! (케이가 10분마다 확인해요)";
       await loadMessages(false);
       chatList.scrollTop = chatList.scrollHeight;
     } else {
-      statusText.textContent = "전송 실패. 다시 시도해 주세요.";
+      statusText.textContent = "전송 실패 (" + (data && data.error ? data.error : "오류") + "). 다시 시도해 주세요.";
     }
   } catch (err) {
     statusText.textContent = "네트워크 오류: 다시 시도해 주세요.";
