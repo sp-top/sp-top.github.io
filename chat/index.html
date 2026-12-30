@@ -672,6 +672,7 @@ async function loadMessages(manual = false) {
       renderMessages(data.messages || []);
       syncBadge.textContent = "실시간 연결됨";
       syncBadge.classList.add("live");
+      showApp();
       if (manual) statusText.textContent = "방금 새로고침 완료";
     } else if (data && data.error === "unauthorized") {
       handleUnauthorized();
