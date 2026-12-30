@@ -230,10 +230,64 @@
   }
   .send-btn:disabled { opacity: 0.5; cursor: default; box-shadow: none; }
   .status { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  /* 비밀번호 잠금 화면 */
+  .app.is-hidden { display: none; }
+  .lock-screen {
+    display: none;
+    position: fixed; inset: 0; z-index: 50;
+    align-items: center; justify-content: center; padding: 20px;
+    background: linear-gradient(180deg, #e6faed 0%, #f0fdf4 55%, #f7fee7 100%);
+  }
+  .lock-screen.show { display: flex; }
+  .lock-card {
+    width: 100%; max-width: 360px;
+    background: #ffffff; border: 1px solid rgba(34, 197, 94, 0.22);
+    border-radius: 20px; padding: 28px 22px 22px;
+    box-shadow: 0 14px 36px rgba(22, 163, 74, 0.16);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    text-align: center;
+  }
+  .lock-icon {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+    color: #ffffff; font-size: 26px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 16px rgba(22, 163, 74, 0.3);
+  }
+  .lock-title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+  .lock-desc { font-size: 13px; color: var(--muted); }
+  .lock-input {
+    width: 100%; border: 1.5px solid #bbf7d0; border-radius: 13px;
+    padding: 12px 14px; font-size: 15px; font-family: inherit;
+    background: #f8fafc; color: var(--ink); outline: none; text-align: center;
+    letter-spacing: 0.08em;
+  }
+  .lock-input:focus { border-color: #16a34a; background: #ffffff; }
+  .lock-error { min-height: 18px; font-size: 12px; font-weight: 600; color: #dc2626; }
+  .lock-btn {
+    width: 100%; border: none; height: 46px; border-radius: 13px;
+    background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+    color: #ffffff; font-size: 15px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28);
+  }
+  .lock-btn:disabled { opacity: 0.6; cursor: default; box-shadow: none; }
+  .lock-hint { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
 </style>
 </head>
 <body>
-<div class="app">
+<div class="lock-screen show" id="lockScreen">
+  <form class="lock-card" id="lockForm" autocomplete="off">
+    <div class="lock-icon">🔒</div>
+    <div class="lock-title">SP 테블탑 AI 단톡방</div>
+    <div class="lock-desc">비밀번호를 입력해 주세요.</div>
+    <input class="lock-input" id="lockInput" type="password" placeholder="비밀번호" autocomplete="current-password" maxlength="64">
+    <div class="lock-error" id="lockError"></div>
+    <button class="lock-btn" id="lockSubmitBtn" type="submit">입장하기</button>
+    <div class="lock-hint">이 기기에 한 번만 입력하면 다음부턴 바로 열려요.</div>
+  </form>
+</div>
+<div class="app is-hidden" id="app">
   <header>
     <div class="head-top">
       <div class="title-wrap">
@@ -243,6 +297,7 @@
       <div class="head-btns">
         <button class="btn-sm" id="copyAllBtn" title="방의 전체 대화 내용 복사">전체 대화 복사</button>
         <button class="btn-sm" id="refreshBtn">새로고침</button>
+        <button class="btn-sm" id="lockTopBtn" title="이 기기에서 잠그기">잠금</button>
       </div>
     </div>
     <div class="members">
@@ -303,7 +358,16 @@ const imgPreviewBar = document.getElementById("imgPreviewBar");
 const imgPreviewThumb = document.getElementById("imgPreviewThumb");
 const imgPreviewName = document.getElementById("imgPreviewName");
 const imgClearBtn = document.getElementById("imgClearBtn");
+const appEl = document.getElementById("app");
+const lockScreen = document.getElementById("lockScreen");
+const lockForm = document.getElementById("lockForm");
+const lockInput = document.getElementById("lockInput");
+const lockError = document.getElementById("lockError");
+const lockSubmitBtn = document.getElementById("lockSubmitBtn");
+const PASSCODE_KEY = "sp_chat_passcode";
 
+let passcode = "";
+try { passcode = localStorage.getItem(PASSCODE_KEY) || ""; } catch (e) { passcode = ""; }
 let currentName = "김기현 대표";
 let currentSender = "user";
 let lastCount = -1;
@@ -409,6 +473,80 @@ document.getElementById("copyAllBtn").addEventListener("click", async () => {
 });
 
 document.getElementById("refreshBtn").addEventListener("click", () => loadMessages(true));
+
+document.getElementById("lockTopBtn").addEventListener("click", () => {
+  lockNow("");
+  lockInput.focus();
+});
+
+function showLock(message) {
+  appEl.classList.add("is-hidden");
+  lockScreen.classList.add("show");
+  lockError.textContent = message || "";
+  lockInput.value = "";
+  lockInput.focus();
+}
+
+function showApp() {
+  lockScreen.classList.remove("show");
+  appEl.classList.remove("is-hidden");
+  lockError.textContent = "";
+}
+
+function lockNow(message) {
+  passcode = "";
+  try { localStorage.removeItem(PASSCODE_KEY); } catch (e) {}
+  latestMessages = [];
+  lastCount = -1;
+  clearPendingImage();
+  chatList.innerHTML = "";
+  countText.textContent = "";
+  syncBadge.textContent = "잠김";
+  syncBadge.classList.remove("live");
+  statusText.textContent = "10초마다 자동 새로고침";
+  showLock(message);
+}
+
+function handleUnauthorized() {
+  lockNow("비밀번호가 맞지 않아요. 다시 입력해 주세요.");
+}
+
+lockForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const candidate = lockInput.value.trim();
+  if (!candidate) {
+    lockError.textContent = "비밀번호를 입력해 주세요.";
+    lockInput.focus();
+    return;
+  }
+  if (lockSubmitBtn.disabled) return;
+  lockSubmitBtn.disabled = true;
+  lockError.textContent = "";
+  try {
+    const res = await fetch(API_URL + "?key=" + encodeURIComponent(candidate) + "&t=" + Date.now());
+    const data = await res.json();
+    if (data && data.ok) {
+      passcode = candidate;
+      try { localStorage.setItem(PASSCODE_KEY, candidate); } catch (err) {}
+      lockInput.value = "";
+      renderMessages(data.messages || []);
+      syncBadge.textContent = "실시간 연결됨";
+      syncBadge.classList.add("live");
+      showApp();
+      chatList.scrollTop = chatList.scrollHeight;
+    } else if (data && data.error === "unauthorized") {
+      lockInput.value = "";
+      lockError.textContent = "비밀번호가 맞지 않아요.";
+      lockInput.focus();
+    } else {
+      lockError.textContent = "확인에 실패했어요. 잠시 후 다시 시도해 주세요.";
+    }
+  } catch (err) {
+    lockError.textContent = "네트워크에 연결하지 못했어요. 다시 시도해 주세요.";
+  } finally {
+    lockSubmitBtn.disabled = false;
+  }
+});
 
 msgInput.addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey) {
@@ -521,15 +659,25 @@ function renderMessages(messages) {
 }
 
 async function loadMessages(manual = false) {
+  if (!passcode) {
+    showLock("");
+    return;
+  }
   try {
     if (manual) syncBadge.textContent = "불러오는 중";
-    const res = await fetch(API_URL + "?t=" + Date.now());
-    const data = await res.json();
+    const res = await fetch(API_URL + "?key=" + encodeURIComponent(passcode) + "&t=" + Date.now());
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
     if (data && data.ok) {
       renderMessages(data.messages || []);
       syncBadge.textContent = "실시간 연결됨";
       syncBadge.classList.add("live");
       if (manual) statusText.textContent = "방금 새로고침 완료";
+    } else if (data && data.error === "unauthorized") {
+      handleUnauthorized();
+    } else {
+      syncBadge.textContent = "연결 지연";
+      syncBadge.classList.remove("live");
     }
   } catch (err) {
     syncBadge.textContent = "연결 지연";
@@ -544,7 +692,12 @@ async function sendMessage() {
   sendBtn.disabled = true;
   statusText.textContent = imgToSend ? "사진 업로드 및 전송 중..." : "전송 중...";
   try {
+    if (!passcode) {
+      showLock("");
+      return;
+    }
     const payload = {
+      key: passcode,
       name: currentName,
       role: currentSender === "external_ai" ? "외부 AI" : "",
       sender: currentSender,
@@ -558,13 +711,16 @@ async function sendMessage() {
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
     if (data && data.ok) {
       msgInput.value = "";
       clearPendingImage();
       statusText.textContent = "전송 완료! (케이가 10분마다 확인해요)";
       await loadMessages(false);
       chatList.scrollTop = chatList.scrollHeight;
+    } else if (data && data.error === "unauthorized") {
+      handleUnauthorized();
     } else {
       statusText.textContent = "전송 실패 (" + (data && data.error ? data.error : "오류") + "). 다시 시도해 주세요.";
     }
@@ -575,8 +731,14 @@ async function sendMessage() {
   }
 }
 
-loadMessages(false);
-setInterval(() => loadMessages(false), 10000);
+if (passcode) {
+  loadMessages(false);
+} else {
+  showLock("");
+}
+setInterval(() => {
+  if (passcode) loadMessages(false);
+}, 10000);
 </script>
 </body>
 </html>
