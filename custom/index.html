@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>SP테블탑 - 듀얼 레이어 커스텀 시스템</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Three.js 3D 라이브러리 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- EmailJS 라이브러리 -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <script type="text/javascript">
+        (function() {
+            if (typeof emailjs !== 'undefined') {
+                emailjs.init("DKF5SvwO6laMEhFfM");
+            }
+        })();
+    </script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans antialiased">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-slate-800 border-b border-slate-700 py-4 px-6 shadow-md">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold tracking-tight text-amber-400">SP테블탑 <span class="text-slate-300 font-normal text-sm">| 듀얼 레이어 커스텀 시스템</span></h1>
+            <span class="text-xs bg-amber-500/10 text-amber-400 border border-amber-500/30 px-3 py-1 rounded-full">3D 실시간 도면 연동</span>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="max-w-7xl mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- 좌측: 옵션 설정 영역 (7칸) -->
+        <div class="lg:col-span-7 space-y-6 bg-slate-800/60 p-6 rounded-2xl border border-slate-700 backdrop-blur-sm">
+            
+            <!-- 1. 목재 및 마감 선택 -->
+            <h2 class="text-lg font-semibold text-amber-300 border-b border-slate-700 pb-3">1. 목재 및 마감 선택</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">목재 선택</label>
+                    <select id="outerWood" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500">
+                        <option value="rubber" selected>고무나무</option>
+                    </select>
+                </div>
+                <div>
+                    <label id="finishLabel" class="block text-sm font-medium text-slate-300 mb-1">친환경 오일 마감</label>
+                    <select id="finish" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500">
+                        <option value="none" selected>기본 샌딩 마감 (무료)</option>
+                        <option value="oil">천연 식물성 오일마감 (+5,000원)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 오일 마감 확인 버튼 영역 -->
+            <div id="finishConfirmBox" class="bg-amber-500/10 border border-amber-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs leading-relaxed">
+                    <p id="finishConfirmStatus" class="font-bold text-amber-300">⚠️ 마감 옵션을 확인하신 후 [오일 마감 확인 완료] 버튼을 눌러주세요.</p>
+                    <p id="finishConfirmDetail" class="text-slate-300 mt-0.5">선택하신 마감: 기본 샌딩 마감 (무료) — 확인 완료 시 다음 단계가 열립니다.</p>
+                </div>
+                <button type="button" id="finishConfirmBtn"
+                    class="shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer shadow">
+                    오일 마감 확인 완료
+                </button>
+            </div>
+
+            <!-- 2. 모델 타입 선택 -->
+            <h2 id="section2Title" class="text-lg font-semibold text-slate-500 border-b border-slate-700 pb-3 pt-2 opacity-60 transition-colors">2. 모델 타입 선택 (상판 두께 규격)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <div>
+                    <label id="modelLabel" class="block text-sm font-medium text-slate-400 mb-1">프레임 두께 모델</label>
+                    <select id="modelType" disabled class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2.5 text-slate-500 font-medium cursor-not-allowed opacity-60">
+                        <option value="36t" selected>기본형 36T (RW1000S 듀얼 레이어 표준)</option>
+                        <option id="opt54t" value="54t">고급형 54T (RW1000N 듀얼 레이어 고급형)</option>
+                    </select>
+                </div>
+                <div id="modelDescBox" class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs text-white leading-relaxed transition-colors">
+                    <span id="thicknessDescTitle" class="font-bold block mb-0.5 text-white">■ 기본형 36T 구조 안내 (듀얼 레이어 표준)</span>
+                    <span id="thicknessDescText" class="text-white">겉판(18T) + 속판(18T) 이중 결합 구조로 깔끔하고 슬림하며 처짐 없이 튼튼합니다.</span>
+                </div>
+            </div>
+
+            <!-- 2번 모델 타입 확인 버튼 영역 -->
+            <div id="modelConfirmBox" class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 opacity-60 transition-colors">
+                <div class="text-xs leading-relaxed">
+                    <p id="modelConfirmStatus" class="font-bold text-slate-400">🔒 1번 마감 확인 후 모델 타입 확인이 가능합니다.</p>
+                    <p id="modelConfirmDetail" class="text-slate-400 mt-0.5">선택하신 모델: 기본형 36T — 확인 완료 시 치수 설정 단계가 열립니다.</p>
+                </div>
+                <button type="button" id="modelConfirmBtn" disabled
+                    class="shrink-0 bg-slate-800 text-slate-500 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-not-allowed">
+                    모델 확인 완료
+                </button>
+            </div>
+
+            <!-- 3. 규격 및 치수 설정 -->
+            <h2 id="section3Title" class="text-lg font-semibold text-slate-500 border-b border-slate-700 pb-3 pt-2 opacity-60 transition-colors">3. 규격 및 치수 설정 (주문제작 제한)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">가로 길이 (mm)</label>
+                    <input type="number" id="width" value="800" min="300" max="1000" step="10" disabled
+                        class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-500 cursor-not-allowed opacity-60">
+                    <span class="text-xs text-slate-400 mt-1 block">300mm ~ 1000mm</span>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">세로 깊이 (mm)</label>
+                    <input type="number" id="depth" value="220" min="200" max="230" step="10" disabled
+                        class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-500 cursor-not-allowed opacity-60">
+                    <span class="text-xs text-slate-400 mt-1 block">200mm ~ 230mm</span>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">높이 (mm)</label>
+                    <input type="number" id="height" value="100" min="80" max="200" step="5" disabled
+                        class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-500 cursor-not-allowed opacity-60">
+                    <span class="text-xs text-slate-400 mt-1 block">80mm ~ 200mm</span>
+                </div>
+            </div>
+
+            <!-- 규격 및 치수 확인 버튼 영역 -->
+            <div id="dimensionConfirmBox" class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 opacity-60 transition-colors">
+                <div class="text-xs leading-relaxed">
+                    <p id="dimensionConfirmStatus" class="font-bold text-slate-400">🔒 2번 모델 확인 후 치수 확인이 가능합니다.</p>
+                    <p id="dimensionConfirmDetail" class="text-slate-400 mt-0.5">현재 입력 치수: 가로 800 × 세로 220 × 높이 100 mm (주문 재단 후 취소·변경 불가)</p>
+                </div>
+                <button type="button" id="dimensionConfirmBtn" disabled
+                    class="shrink-0 bg-slate-800 text-slate-500 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-not-allowed">
+                    치수 확인 완료
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 px-4 py-2.5 rounded-lg border border-slate-700 text-xs text-slate-300">
+                <span>맞춤형 제작 시스템 (300mm 기준 시작가 적용)</span>
+                <span class="text-amber-400">전 규격 정밀 재단</span>
+            </div>
+
+            <div id="validationMsg" class="hidden text-xs bg-red-500/10 border border-red-500/30 text-red-400 p-3 rounded-lg"></div>
+
+            <!-- 4. 최종 구성 안내 (치수 실시간 연동) -->
+            <h2 id="section4Title" class="text-lg font-semibold text-slate-500 border-b border-slate-700 pb-3 pt-2 opacity-60 transition-colors">4. 최종 구성 안내 (뒤판 기본 구성)</h2>
+            <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 text-sm text-amber-200 flex items-start gap-3">
+                <span class="text-amber-400 font-bold text-base mt-0.5">📌</span>
+                <div>
+                    <p id="finalConfigText" class="font-medium leading-relaxed">
+                        [가로 800 × 세로 220 × 높이 100 mm] 상판 36T, 좌우 측판 36T, 뒤판 기본구성 air line (전선 공간 )마감으로 제작 됩니다.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 4번 최종 구성 확인 버튼 영역 -->
+            <div id="finalConfigConfirmBox" class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 opacity-60 transition-colors">
+                <div class="text-xs leading-relaxed">
+                    <p id="finalConfigConfirmStatus" class="font-bold text-slate-400">🔒 3번 치수 확인 후 최종 구성 확인이 가능합니다.</p>
+                    <p id="finalConfigConfirmDetail" class="text-slate-400 mt-0.5">뒤판 기본구성 air line (전선 공간) 마감을 확인하신 후 버튼을 눌러주세요.</p>
+                </div>
+                <button type="button" id="finalConfigConfirmBtn" disabled
+                    class="shrink-0 bg-slate-800 text-slate-500 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-not-allowed">
+                    최종 구성 확인 완료
+                </button>
+            </div>
+
+            <!-- 5. 요청 사항 -->
+            <h2 class="text-lg font-semibold text-amber-300 border-b border-slate-700 pb-3 pt-2">5. 요청 사항</h2>
+            <div>
+                <textarea 
+                    id="customer_request" 
+                    name="customer_request" 
+                    rows="3" 
+                    placeholder="요청사항을 입력해주세요"
+                    class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-sm text-white focus:outline-none focus:border-amber-500 resize-vertical"
+                ></textarea>
+            </div>
+
+        </div>
+
+        <!-- 우측: 3D 시뮬레이터 및 견적 요약 + 메일 접수 폼 (5칸) -->
+        <div class="lg:col-span-5 space-y-6">
+            <!-- 3D 뷰어 박스 -->
+            <div class="bg-slate-800/60 p-4 rounded-2xl border border-slate-700 relative overflow-hidden">
+                <h3 class="text-sm font-semibold text-slate-300 mb-2">실시간 3D 듀얼 구조 미리보기</h3>
+                <div id="canvas-container" class="w-full h-64 bg-[#F4EFE6] rounded-xl relative overflow-hidden flex items-center justify-center shadow-inner ring-1 ring-black/20"></div>
+                <p class="text-xs text-amber-400/90 text-center mt-2 font-medium">※ 이해를 돕기 위한 3D 입체 구조 참고용 화면입니다.</p>
+            </div>
+
+            <!-- 최종 견적 결과 카드 및 주문 접수 폼 -->
+            <div class="bg-gradient-to-br from-slate-800 to-slate-800/80 p-6 rounded-2xl border border-amber-500/30 shadow-xl space-y-4">
+                <h3 class="text-lg font-bold text-white flex justify-between items-center">
+                    <span>주문제작 최종 견적</span>
+                    <span class="text-xs text-amber-400 bg-amber-500/10 px-2 py-1 rounded">부가세 포함</span>
+                </h3>
+
+                <div class="space-y-2 text-sm text-slate-300 border-t border-slate-700 pt-3">
+                    <div class="flex justify-between">
+                        <span>모델 타입:</span>
+                        <span id="summaryModel" class="font-medium text-amber-300">기본형 36T</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>선택 규격:</span>
+                        <span id="summarySpec" class="font-medium text-white">가로 800 × 세로 220 × 높이 100 mm</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>목재 선택:</span>
+                        <span id="summaryWood" class="font-medium text-white">고무나무</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>마감 옵션:</span>
+                        <span id="summaryOptions" class="font-medium text-white">기본 샌딩 마감 (무료)</span>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-700 pt-4 flex justify-between items-center">
+                    <span class="text-base font-semibold text-slate-200">총 결제 금액:</span>
+                    <span id="totalPrice" class="text-2xl font-black text-amber-400">68,000원</span>
+                </div>
+
+                <!-- 네이버 결제 수량 표시 -->
+                <div class="bg-slate-900 p-3 rounded-xl border border-slate-700 flex justify-between items-center text-xs text-slate-400">
+                    <span>네이버 결제 옵션 수량 (1,000원 단위):</span>
+                    <span id="naverQty" class="text-amber-400 font-bold text-sm">68개</span>
+                </div>
+
+                <!-- 주문 접수 및 메일 발송 폼 -->
+                <form id="order-form" class="space-y-3 border-t border-slate-700 pt-4">
+                    <input type="hidden" id="mail_model_type" name="mail_model_type" value="">
+                    <input type="hidden" id="mail_spec" name="mail_spec" value="">
+                    <input type="hidden" id="mail_outer_wood" name="mail_outer_wood" value="">
+                    <input type="hidden" id="mail_finish" name="mail_finish" value="">
+                    <input type="hidden" id="mail_total_price" name="mail_total_price" value="">
+                    <input type="hidden" id="mail_naver_qty" name="mail_naver_qty" value="">
+                    <input type="hidden" id="mail_user_phone" name="mail_user_phone" value="">
+                    <input type="hidden" id="mail_customer_request" name="mail_customer_request" value="">
+                    <input type="hidden" id="mail_privacy_consent" name="mail_privacy_consent" value="동의함 (필수)">
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">주문자 성함 *</label>
+                        <input type="text" id="user_name" name="user_name" required placeholder="성함을 입력하세요"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">주문자 휴대폰 번호 *</label>
+                        <input type="tel" id="user_phone" name="user_phone" required placeholder="010-1234-5678"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                        <p id="phoneGuideMsg" class="text-[11px] text-slate-400 mt-1">010으로 시작하는 10~11자리 휴대폰 번호를 정확히 입력해주세요. (예: 010-1234-5678)</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">고객 이메일 (견적서 수신용) *</label>
+                        <input type="email" id="user_email" name="user_email" required placeholder="example@naver.com"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+
+                    <!-- 개인정보 수집 및 이용 동의 영역 -->
+                    <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-700 space-y-2.5 text-xs">
+                        <div class="max-h-24 overflow-y-auto pr-1 text-slate-400 leading-relaxed space-y-1.5 border-b border-slate-800 pb-2.5">
+                            <p class="text-slate-300 font-medium">'에스피다들'(이하 'SP테블탑')은 커스텀 모니터 받침대 주문제작 견적 안내 및 상담을 위해 최소한의 개인정보를 수집하며, 「개인정보 보호법」을 준수합니다.</p>
+                            <p>1. 수집 및 이용 목적 : 주문제작 견적 산출, 주문서 발송 및 제작 상담</p>
+                            <p>2. 수집 항목 : 주문자 성함, 휴대폰 번호, 이메일 주소</p>
+                            <p>3. 보유 및 이용 기간 : 상담 및 주문 처리 완료 후 3개월간 보관 후 파기 (관계 법령에 따른 보존 필요 시 해당 기간 동안 보관)</p>
+                            <p>4. 동의 거부 권리 : 개인정보 수집 및 이용에 대한 동의를 거부할 수 있으나, 거부 시 견적 접수 및 상담이 제한됩니다.</p>
+                        </div>
+                        <label for="privacyAgree" class="flex items-center gap-2 text-slate-200 font-medium cursor-pointer select-none">
+                            <input type="checkbox" id="privacyAgree" required class="w-4 h-4 rounded bg-slate-950 border-slate-600 accent-amber-500 cursor-pointer">
+                            <span>(필수) 개인정보 수집 및 이용에 동의합니다.</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer">
+                        <span>SP테블탑으로 주문제작서 보내기</span>
+                    </button>
+                </form>
+
+                <!-- 결제 안내 및 네이버 스마트스토어 바로가기 박스 -->
+                <div class="bg-slate-900 p-4 rounded-xl border border-amber-500/40 space-y-3 text-xs text-slate-300 mt-4">
+                    <div class="font-bold text-amber-300 flex items-center gap-1.5 text-sm">
+                        <span>💡</span>
+                        <span>주문 및 결제 안내</span>
+                    </div>
+                    <ul class="space-y-1.5 text-slate-300 leading-relaxed list-disc list-inside">
+                        <li><strong class="text-amber-400">주문제작서 보내기</strong>를 완료하셨다면, 아래 버튼을 눌러 네이버 스마트스토어 상세페이지로 이동해주세요.</li>
+                        <li>견적 금액에 맞춘 <strong class="text-white">수량(1,000원 단위)</strong>을 입력하신 후 결제를 진행해주셔야 제작이 최종 접수됩니다.</li>
+                        <li>변경 사항이 있으실 경우, 다시 계산하여 주문서를 재전송해주시면 됩니다.</li>
+                    </ul>
+                    <div class="pt-2">
+                        <a href="https://smartstore.naver.com/dadu_mart/products/13879643188" target="_blank"
+                           class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-lg text-center block transition-colors shadow-md">
+                          🛒 네이버 스마트스토어 구매(결제)하러 가기
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 자바스크립트 로직 -->
+    <script>
+        (function() {
+            var scene, camera, renderer, monitorStand;
+            var rubberTexHorizontal, rubberTexVertical;
+            var isFinishConfirmed = false;
+            var isModelConfirmed = false;
+            var isDimensionConfirmed = false;
+            var isFinalConfigConfirmed = false;
+
+            function getFinishLabelText() {
+                var finishEl = document.getElementById('finish');
+                var finishVal = finishEl ? finishEl.value : 'none';
+                return (finishVal === 'oil') ? '천연 식물성 오일마감 (+5,000원)' : '기본 샌딩 마감 (무료)';
+            }
+
+            function getModelLabelText() {
+                var modelEl = document.getElementById('modelType');
+                return (modelEl && modelEl.value === '54t') ? '고급형 54T' : '기본형 36T';
+            }
+
+            function syncStepConfirmUI() {
+                var finishText = getFinishLabelText();
+                var modelText = getModelLabelText();
+
+                var confirmBox = document.getElementById('finishConfirmBox');
+                var statusEl = document.getElementById('finishConfirmStatus');
+                var detailEl = document.getElementById('finishConfirmDetail');
+                var confirmBtn = document.getElementById('finishConfirmBtn');
+
+                var section2Title = document.getElementById('section2Title');
+                var modelTypeSelect = document.getElementById('modelType');
+
+                var modelBox = document.getElementById('modelConfirmBox');
+                var modelStatusEl = document.getElementById('modelConfirmStatus');
+                var modelDetailEl = document.getElementById('modelConfirmDetail');
+                var modelBtn = document.getElementById('modelConfirmBtn');
+
+                var section3Title = document.getElementById('section3Title');
+                var wInput = document.getElementById('width');
+                var dInput = document.getElementById('depth');
+                var hInput = document.getElementById('height');
+
+                var dimBox = document.getElementById('dimensionConfirmBox');
+                var dimStatusEl = document.getElementById('dimensionConfirmStatus');
+                var dimDetailEl = document.getElementById('dimensionConfirmDetail');
+                var dimBtn = document.getElementById('dimensionConfirmBtn');
+
+                var section4Title = document.getElementById('section4Title');
+                var finalBox = document.getElementById('finalConfigConfirmBox');
+                var finalStatusEl = document.getElementById('finalConfigConfirmStatus');
+                var finalDetailEl = document.getElementById('finalConfigConfirmDetail');
+                var finalBtn = document.getElementById('finalConfigConfirmBtn');
+
+                var curW = parseInt(wInput.value, 10) || 800;
+                var curD = parseInt(dInput.value, 10) || 220;
+                var curH = parseInt(hInput.value, 10) || 100;
+
+                var enabledInputClass = "w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500";
+                var disabledInputClass = "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-500 cursor-not-allowed opacity-60";
+
+                if (isFinishConfirmed) {
+                    confirmBox.className = "bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+                    statusEl.className = "font-bold text-emerald-300";
+                    statusEl.textContent = "✅ 1단계: 마감 옵션 확인 완료";
+                    detailEl.textContent = "확정된 마감: " + finishText + " (옵션 변경 시 재확인 필요)";
+                    confirmBtn.className = "shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2 rounded-lg transition-colors cursor-pointer";
+                    confirmBtn.textContent = "확인 완료됨";
+
+                    section2Title.className = "text-lg font-semibold text-amber-300 border-b border-slate-700 pb-3 pt-2 transition-colors";
+                    modelTypeSelect.disabled = false;
+                    modelTypeSelect.className = "w-full bg-slate-900 border border-amber-500/50 rounded-lg px-3 py-2.5 text-white font-medium focus:outline-none focus:border-amber-400";
+                } else {
+                    confirmBox.className = "bg-amber-500/10 border border-amber-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+                    statusEl.className = "font-bold text-amber-300";
+                    statusEl.textContent = "⚠️ 마감 옵션을 확인하신 후 [오일 마감 확인 완료] 버튼을 눌러주세요.";
+                    detailEl.textContent = "선택하신 마감: " + finishText + " — 버튼을 눌러야 다음 단계가 열립니다.";
+                    confirmBtn.className = "shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer shadow";
+                    confirmBtn.textContent = "오일 마감 확인 완료";
+
+                    section2Title.className = "text-lg font-semibold text-slate-500 border-b border-slate-700 pb-3 pt-2 opacity-60 transition-colors";
+                    modelTypeSelect.disabled = true;
+                    modelTypeSelect.className = "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2.5 text-slate-500 font-medium cursor-not-allowed opacity-60";
+                }
+
+                if (isFinishConfirmed) {
+                    if (isModelConfirmed) {
+                        modelBox.className = "bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors";
+                        modelStatusEl.className = "font-bold text-emerald-300";
+                        modelStatusEl.textContent = "✅ 2단계: 모델 타입 확인 완료";
+                        modelDetailEl.className = "text-slate-300 mt-0.5";
+                        modelDetailEl.textContent = "확정 모델: " + modelText + " (모델 변경 시 재확인 필요)";
+                        modelBtn.disabled = false;
+                        modelBtn.className = "shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2 rounded-lg transition-colors cursor-pointer";
+                        modelBtn.textContent = "모델 확인 완료됨";
+
+                        section3Title.className = "text-lg font-semibold text-amber-300 border-b border-slate-700 pb-3 pt-2 transition-colors";
+                        wInput.disabled = false;
+                        dInput.disabled = false;
+                        hInput.disabled = false;
+                        wInput.className = enabledInputClass;
+                        dInput.className = enabledInputClass;
+                        hInput.className = enabledInputClass;
+                    } else {
+                        modelBox.className = "bg-amber-500/10 border border-amber-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors";
+                        modelStatusEl.className = "font-bold text-amber-300";
+                        modelStatusEl.textContent = "⚠️ 모델 타입을 확인하신 후 [모델 확인 완료] 버튼을 눌러주세요.";
+                        modelDetailEl.className = "text-slate-300 mt-0.5";
+                        modelDetailEl.textContent = "선택하신 모델: " + modelText + " — 확인 완료 시 치수 설정이 열립니다.";
+                        modelBtn.disabled = false;
+                        modelBtn.className = "shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer shadow";
+                        modelBtn.textContent = "모델 확인 완료";
+
+                        section3Title.className = "text-lg font-semibold text-slate-500 border-b border-slate-700 pb-3 pt-2 opacity-60 transition-colors";
+                        wInput.disabled = true;
+                        dInput.disabled = true;
+                        hInput.disabled = true;
+                        wInput.className = disabledInputClass;
+                        dInput.className = disabledInputClass;
+                        hInput.className = disabledInputClass;
+                    }
+                } else {
+                    modelBox.className = "bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 opacity-60 transition-colors";
+                    modelStatusEl.className = "font-bold text-slate-400";
+                    modelStatusEl.textContent = "🔒 1번 마감 확인 후 모델 타입 확인이 가능합니다.";
+                    modelDetailEl.className = "text-slate-400 mt-0.5";
+                    modelDetailEl.textContent = "선택하신 모델: " + modelText;
+                    modelBtn.disabled = true;
+                    modelBtn.className = "shrink-0 bg-slate-800 text-slate-500 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-not-allowed";
+                    modelBtn.textContent = "모델 확인 완료";
+
+                    section3Title.className = "text-lg font-semibold text-slate-500 border-b border-slate-700 pb-3 pt-2 opacity-60 transition-colors";
+                    wInput.disabled = true;
+                    dInput.disabled = true;
+                    hInput.disabled = true;
+                    wInput.className = disabledInputClass;
+                    dInput.className = disabledInputClass;
+                    hInput.className = disabledInputClass;
+                }
+
+                if (isFinishConfirmed && isModelConfirmed) {
+                    if (isDimensionConfirmed) {
+                        dimBox.className = "bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors";
+                        dimStatusEl.className = "font-bold text-emerald-300";
+                        dimStatusEl.textContent = "✅ 3단계: 규격 및 치수 확인 완료";
+                        dimDetailEl.className = "text-slate-300 mt-0.5";
+                        dimDetailEl.textContent = "확정 치수: 가로 " + curW + " × 세로 " + curD + " × 높이 " + curH + " mm (치수 수정 시 재확인 필요)";
+                        dimBtn.disabled = false;
+                        dimBtn.className = "shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2 rounded-lg transition-colors cursor-pointer";
+                        dimBtn.textContent = "치수 확인 완료됨";
+
+                        section4Title.className = "text-lg font-semibold text-amber-300 border-b border-slate-700 pb-3 pt-2 transition-colors";
+                    } else {
+                        dimBox.className = "bg-amber-500/10 border border-amber-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors";
+                        dimStatusEl.className = "font-bold text-amber-300";
+                        dimStatusEl.textContent = "⚠️ 입력하신 치수를 확인하신 후 [치수 확인 완료] 버튼을 눌러주세요.";
+                        dimDetailEl.className = "text-slate-300 mt-0.5";
+                        dimDetailEl.textContent = "현재 입력 치수: 가로 " + curW + " × 세로 " + curD + " × 높이 " + curH + " mm (주문 재단 후 취소·변경 불가)";
+                        dimBtn.disabled = false;
+                        dimBtn.className = "shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer shadow";
+                        dimBtn.textContent = "치수 확인 완료";
+
+                        section4Title.className = "text-lg font-semibold text-slate-500 border-b border-slate-700 pb-3 pt-2 opacity-60 transition-colors";
+                    }
+                } else {
+                    dimBox.className = "bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 opacity-60 transition-colors";
+                    dimStatusEl.className = "font-bold text-slate-400";
+                    dimStatusEl.textContent = "🔒 2번 모델 확인 후 치수 입력 및 확인이 가능합니다.";
+                    dimDetailEl.className = "text-slate-400 mt-0.5";
+                    dimDetailEl.textContent = "현재 입력 치수: 가로 " + curW + " × 세로 " + curD + " × 높이 " + curH + " mm";
+                    dimBtn.disabled = true;
+                    dimBtn.className = "shrink-0 bg-slate-800 text-slate-500 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-not-allowed";
+                    dimBtn.textContent = "치수 확인 완료";
+
+                    section4Title.className = "text-lg font-semibold text-slate-500 border-b border-slate-700 pb-3 pt-2 opacity-60 transition-colors";
+                }
+
+                if (isFinishConfirmed && isModelConfirmed && isDimensionConfirmed) {
+                    if (isFinalConfigConfirmed) {
+                        finalBox.className = "bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors";
+                        finalStatusEl.className = "font-bold text-emerald-300";
+                        finalStatusEl.textContent = "✅ 4단계: 최종 구성 확인 완료 — 주문서 발송이 가능합니다.";
+                        finalDetailEl.className = "text-slate-300 mt-0.5";
+                        finalDetailEl.textContent = "뒤판 기본구성 air line (전선 공간) 마감 및 전체 사양 확정 완료";
+                        finalBtn.disabled = false;
+                        finalBtn.className = "shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2 rounded-lg transition-colors cursor-pointer";
+                        finalBtn.textContent = "최종 구성 확인 완료됨";
+                    } else {
+                        finalBox.className = "bg-amber-500/10 border border-amber-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors";
+                        finalStatusEl.className = "font-bold text-amber-300";
+                        finalStatusEl.textContent = "⚠️ 최종 구성을 확인하신 후 [최종 구성 확인 완료] 버튼을 눌러주세요.";
+                        finalDetailEl.className = "text-slate-300 mt-0.5";
+                        finalDetailEl.textContent = "뒤판 기본구성 air line (전선 공간) 마감을 확인하셔야 주문서 발송이 가능합니다.";
+                        finalBtn.disabled = false;
+                        finalBtn.className = "shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer shadow";
+                        finalBtn.textContent = "최종 구성 확인 완료";
+                    }
+                } else {
+                    finalBox.className = "bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 opacity-60 transition-colors";
+                    finalStatusEl.className = "font-bold text-slate-400";
+                    finalStatusEl.textContent = "🔒 3번 치수 확인 후 최종 구성 확인이 가능합니다.";
+                    finalDetailEl.className = "text-slate-400 mt-0.5";
+                    finalDetailEl.textContent = "뒤판 기본구성 air line (전선 공간) 마감 안내";
+                    finalBtn.disabled = true;
+                    finalBtn.className = "shrink-0 bg-slate-800 text-slate-500 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-not-allowed";
+                    finalBtn.textContent = "최종 구성 확인 완료";
+                }
+            }
+
+            function validatePhoneNumber(rawPhone) {
+                var cleaned = (rawPhone || '').trim();
+                var phoneRegex = /^(01[016789])-?([1-9]\d{2,3})-?(\d{4})$/;
+                var match = cleaned.match(phoneRegex);
+                if (!match) {
+                    return { valid: false, message: '올바른 휴대폰 번호(예: 010-1234-5678)를 입력해주세요.' };
+                }
+
+                var digitsOnly = cleaned.replace(/\D/g, '');
+                var dummyPatterns = [
+                    /^01[016789]0{7,8}$/,
+                    /^01[016789](\d)\1{6,7}$/,
+                    /^01012345678$/,
+                    /^01087654321$/
+                ];
+                for (var i = 0; i < dummyPatterns.length; i++) {
+                    if (dummyPatterns[i].test(digitsOnly)) {
+                        return { valid: false, message: '00000이나 반복/테스트 번호는 접수할 수 없습니다. 실제 연락 가능한 휴대폰 번호를 입력해주세요.' };
+                    }
+                }
+
+                return { valid: true, formatted: match[1] + "-" + match[2] + "-" + match[3] };
+            }
+
+            function checkPhoneRealtime() {
+                var phoneInput = document.getElementById('user_phone');
+                var guideMsg = document.getElementById('phoneGuideMsg');
+                var val = phoneInput.value.trim();
+
+                if (!val) {
+                    guideMsg.className = "text-[11px] text-slate-400 mt-1";
+                    guideMsg.textContent = "010으로 시작하는 10~11자리 휴대폰 번호를 정확히 입력해주세요. (예: 010-1234-5678)";
+                    return;
+                }
+
+                var check = validatePhoneNumber(val);
+                if (!check.valid) {
+                    guideMsg.className = "text-[11px] text-red-400 mt-1";
+                    guideMsg.textContent = check.message;
+                } else {
+                    guideMsg.className = "text-[11px] text-emerald-400 mt-1";
+                    guideMsg.textContent = "확인된 연락처: " + check.formatted;
+                }
+            }
+
+            function buildRubberGrainCanvas(isVertical) {
+                var size = 512;
+                var canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                var ctx = canvas.getContext('2d');
+                var seed = isVertical ? 77031 : 20270102;
+                function rnd() {
+                    seed = (seed * 1664525 + 1013904223) >>> 0;
+                    return seed / 4294967296;
+                }
+
+                // 웜 오크/허니우드 기본 톤 (#C8A679 계열)
+                var base = ctx.createLinearGradient(0, 0, isVertical ? size : 0, isVertical ? 0 : size);
+                base.addColorStop(0, '#C5A074');
+                base.addColorStop(0.35, '#CFAC80');
+                base.addColorStop(0.68, '#C8A679');
+                base.addColorStop(1, '#BF9A6D');
+                ctx.fillStyle = base;
+                ctx.fillRect(0, 0, size, size);
+
+                // 넓은 결 색조 띠
+                for (var b = 0; b < 8; b++) {
+                    var pos = rnd() * size;
+                    var band = 26 + rnd() * 64;
+                    ctx.fillStyle = (rnd() < 0.5) ? 'rgba(236, 208, 166, 0.10)' : 'rgba(128, 86, 44, 0.07)';
+                    if (isVertical) ctx.fillRect(pos, 0, band, size);
+                    else ctx.fillRect(0, pos, size, band);
+                }
+
+                // 나뭇결 줄: 길게 흐르는 유선형 스트로크
+                for (var i = 0; i < 120; i++) {
+                    var linePos = rnd() * size;
+                    var lw = 0.7 + rnd() * rnd() * 4.0;
+                    var dark = rnd() < 0.66;
+                    var alpha = dark ? (0.06 + rnd() * 0.15) : (0.05 + rnd() * 0.12);
+                    ctx.strokeStyle = dark
+                        ? 'rgba(118, 79, 40, ' + alpha.toFixed(3) + ')'
+                        : 'rgba(242, 218, 180, ' + alpha.toFixed(3) + ')';
+                    ctx.lineWidth = lw;
+                    var amp = 0.8 + rnd() * 2.2;
+                    var phase = rnd() * Math.PI * 2;
+                    var cycles = 0.6 + rnd() * 0.9;
+                    ctx.beginPath();
+                    for (var s = 0; s <= 16; s++) {
+                        var t = s / 16;
+                        var u = t * size;
+                        var wobble = Math.sin(t * Math.PI * 2 * cycles + phase) * amp;
+                        if (isVertical) {
+                            if (s === 0) ctx.moveTo(linePos + wobble, u);
+                            else ctx.lineTo(linePos + wobble, u);
+                        } else {
+                            if (s === 0) ctx.moveTo(u, linePos + wobble);
+                            else ctx.lineTo(u, linePos + wobble);
+                        }
+                    }
+                    ctx.stroke();
+                }
+
+                // 미세 목구멍(포어) 짧은 결
+                for (var k = 0; k < 240; k++) {
+                    var porePos = rnd() * size;
+                    var start = rnd() * size;
+                    var len = 18 + rnd() * 90;
+                    ctx.strokeStyle = 'rgba(92, 60, 30, ' + (0.05 + rnd() * 0.10).toFixed(3) + ')';
+                    ctx.lineWidth = 0.6;
+                    ctx.beginPath();
+                    if (isVertical) {
+                        ctx.moveTo(porePos, start);
+                        ctx.lineTo(porePos + (rnd() - 0.5) * 1.4, Math.min(start + len, size));
+                    } else {
+                        ctx.moveTo(start, porePos);
+                        ctx.lineTo(Math.min(start + len, size), porePos + (rnd() - 0.5) * 1.4);
+                    }
+                    ctx.stroke();
+                }
+                return canvas;
+            }
+
+            function initTextures() {
+                rubberTexHorizontal = new THREE.CanvasTexture(buildRubberGrainCanvas(false));
+                rubberTexHorizontal.wrapS = THREE.RepeatWrapping;
+                rubberTexHorizontal.wrapT = THREE.RepeatWrapping;
+                rubberTexHorizontal.encoding = THREE.sRGBEncoding;
+                rubberTexHorizontal.anisotropy = 4;
+
+                rubberTexVertical = new THREE.CanvasTexture(buildRubberGrainCanvas(true));
+                rubberTexVertical.wrapS = THREE.RepeatWrapping;
+                rubberTexVertical.wrapT = THREE.RepeatWrapping;
+                rubberTexVertical.encoding = THREE.sRGBEncoding;
+                rubberTexVertical.anisotropy = 4;
+            }
+
+            function init3D() {
+                var container = document.getElementById('canvas-container');
+                if (!container || typeof THREE === 'undefined') return;
+
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0xF4EFE6);
+                scene.fog = new THREE.Fog(0xF4EFE6, 520, 1050);
+
+                camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+                camera.position.set(0, 160, 420);
+                camera.lookAt(0, 0, 0);
+
+                renderer = new THREE.WebGLRenderer({ antialias: true });
+                renderer.setSize(container.clientWidth, container.clientHeight);
+                renderer.setPixelRatio(window.devicePixelRatio);
+                renderer.outputEncoding = THREE.sRGBEncoding;
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 1.0;
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                container.appendChild(renderer.domElement);
+
+                rubberTexHorizontal.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                rubberTexVertical.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+                // 따뜻한 스튜디오 조명: 하늘/바닥 반사광(약) + 주광 + 보조광 + 림라이트
+                var hemiLight = new THREE.HemisphereLight(0xfff4e2, 0xb9a184, 0.42);
+                scene.add(hemiLight);
+
+                var keyLight = new THREE.DirectionalLight(0xfff0d8, 0.82);
+                keyLight.position.set(170, 260, 230);
+                keyLight.castShadow = true;
+                keyLight.shadow.mapSize.width = 1024;
+                keyLight.shadow.mapSize.height = 1024;
+                keyLight.shadow.camera.near = 50;
+                keyLight.shadow.camera.far = 700;
+                keyLight.shadow.camera.left = -260;
+                keyLight.shadow.camera.right = 260;
+                keyLight.shadow.camera.top = 200;
+                keyLight.shadow.camera.bottom = -200;
+                keyLight.shadow.bias = -0.0005;
+                keyLight.shadow.normalBias = 1.0;
+                scene.add(keyLight);
+
+                var fillLight = new THREE.DirectionalLight(0xe8f0ff, 0.26);
+                fillLight.position.set(-220, 110, 160);
+                scene.add(fillLight);
+
+                var rimLight = new THREE.DirectionalLight(0xffe6c4, 0.30);
+                rimLight.position.set(-80, 180, -260);
+                scene.add(rimLight);
+
+                // 은은한 웜톤 그리드 + 바닥 그림자 받이 (그리드는 톤매핑 제외 → 화면상 #DDD3C2 계열)
+                var gridHelper = new THREE.GridHelper(500, 15, 0x9F8661, 0xB9A689);
+                gridHelper.position.y = -65;
+                gridHelper.material.transparent = true;
+                gridHelper.material.opacity = 0.85;
+                gridHelper.material.toneMapped = false;
+                scene.add(gridHelper);
+
+                var shadowPlane = new THREE.Mesh(
+                    new THREE.PlaneGeometry(500, 500),
+                    new THREE.ShadowMaterial({ color: 0x6b5638, opacity: 0.16, depthWrite: false })
+                );
+                shadowPlane.rotation.x = -Math.PI / 2;
+                shadowPlane.position.y = -64.8;
+                shadowPlane.receiveShadow = true;
+                scene.add(shadowPlane);
+
+                update3DModel(800, 220, 100, '36t');
+                animate();
+            }
+
+            function onWindowResize() {
+                var container = document.getElementById('canvas-container');
+                if (!container || !renderer || !camera) return;
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            }
+
+            function getMaterial(isVertical) {
+                return new THREE.MeshStandardMaterial({
+                    map: isVertical ? rubberTexVertical : rubberTexHorizontal,
+                    color: 0xffffff,
+                    roughness: 0.78,
+                    metalness: 0.0
+                });
+            }
+
+            function update3DModel(w, d, h, modelType) {
+                if (!scene || typeof THREE === 'undefined') return;
+                if (monitorStand) scene.remove(monitorStand);
+
+                monitorStand = new THREE.Group();
+
+                var scale = 0.35;
+                var boardW = w * scale;
+                var boardD = d * scale;
+                var boardH = h * scale;
+
+                var sideThickness = 18 * scale;
+                var topOuterThickness = 18 * scale;
+
+                var matH = getMaterial(false);
+                var matV = getMaterial(true);
+
+                if (modelType === '54t') {
+                    var topOuter = new THREE.Mesh(new THREE.BoxGeometry(boardW, topOuterThickness, boardD), matH);
+                    topOuter.position.y = boardH / 2 - topOuterThickness / 2;
+                    monitorStand.add(topOuter);
+
+                    var gapSize = 5 * scale;
+                    var barThickness = 36 * scale;
+
+                    var middleBar = new THREE.Mesh(new THREE.BoxGeometry(boardW - (sideThickness * 2), barThickness, boardD - 5), matH);
+                    middleBar.position.y = boardH / 2 - topOuterThickness - gapSize - barThickness / 2;
+                    monitorStand.add(middleBar);
+
+                    var leftOuter = new THREE.Mesh(new THREE.BoxGeometry(sideThickness, boardH - topOuterThickness, boardD), matV);
+                    leftOuter.position.set(-boardW / 2 + sideThickness / 2, -topOuterThickness / 2, 0);
+                    monitorStand.add(leftOuter);
+
+                    var rightOuter = new THREE.Mesh(new THREE.BoxGeometry(sideThickness, boardH - topOuterThickness, boardD), matV);
+                    rightOuter.position.set(boardW / 2 - sideThickness / 2, -topOuterThickness / 2, 0);
+                    monitorStand.add(rightOuter);
+
+                    var leftInner = new THREE.Mesh(new THREE.BoxGeometry(sideThickness, boardH - topOuterThickness * 2, boardD - 5), matV);
+                    leftInner.position.set(-boardW / 2 + sideThickness + sideThickness / 2, -topOuterThickness / 2, 0);
+                    monitorStand.add(leftInner);
+
+                    var rightInner = new THREE.Mesh(new THREE.BoxGeometry(sideThickness, boardH - topOuterThickness * 2, boardD - 5), matV);
+                    rightInner.position.set(boardW / 2 - sideThickness - sideThickness / 2, -topOuterThickness / 2, 0);
+                    monitorStand.add(rightInner);
+
+                    var innerWidth = boardW - (sideThickness * 2);
+                    var backHeight = Math.max((boardH - topOuterThickness - barThickness) - (20 * scale), 10);
+                    var backMesh = new THREE.Mesh(new THREE.BoxGeometry(innerWidth, backHeight, sideThickness), matH);
+                    backMesh.position.set(0, (-boardH / 2) + (backHeight / 2) + (20 * scale), -boardD / 2 + sideThickness / 2);
+                    monitorStand.add(backMesh);
+
+                } else {
+                    var topInnerThickness = 18 * scale;
+
+                    var outerTop = new THREE.Mesh(new THREE.BoxGeometry(boardW, topOuterThickness, boardD), matH);
+                    outerTop.position.y = boardH / 2 - topOuterThickness / 2;
+                    monitorStand.add(outerTop);
+
+                    var leftOuter = new THREE.Mesh(new THREE.BoxGeometry(sideThickness, boardH - topOuterThickness, boardD), matV);
+                    leftOuter.position.set(-boardW / 2 + sideThickness / 2, -topOuterThickness / 2, 0);
+                    monitorStand.add(leftOuter);
+
+                    var rightOuter = new THREE.Mesh(new THREE.BoxGeometry(sideThickness, boardH - topOuterThickness, boardD), matV);
+                    rightOuter.position.set(boardW / 2 - sideThickness / 2, -topOuterThickness / 2, 0);
+                    monitorStand.add(rightOuter);
+
+                    var innerWidth = boardW - (sideThickness * 2);
+
+                    var innerTop = new THREE.Mesh(new THREE.BoxGeometry(innerWidth, topInnerThickness, boardD - 5), matH);
+                    innerTop.position.y = boardH / 2 - topOuterThickness - topInnerThickness / 2;
+                    monitorStand.add(innerTop);
+
+                    var leftInner = new THREE.Mesh(new THREE.BoxGeometry(sideThickness, boardH - topOuterThickness * 2, boardD - 5), matV);
+                    leftInner.position.set(-boardW / 2 + sideThickness + sideThickness / 2, -topOuterThickness / 2, 0);
+                    monitorStand.add(leftInner);
+
+                    var rightInner = new THREE.Mesh(new THREE.BoxGeometry(sideThickness, boardH - topOuterThickness * 2, boardD - 5), matV);
+                    rightInner.position.set(boardW / 2 - sideThickness - sideThickness / 2, -topOuterThickness / 2, 0);
+                    monitorStand.add(rightInner);
+
+                    var backHeight = Math.max((boardH - topOuterThickness - topInnerThickness) - (20 * scale), 10);
+                    var backMesh = new THREE.Mesh(new THREE.BoxGeometry(innerWidth, backHeight, sideThickness), matH);
+                    backMesh.position.set(0, (-boardH / 2) + (backHeight / 2) + (20 * scale), -boardD / 2 + sideThickness / 2);
+                    monitorStand.add(backMesh);
+                }
+                monitorStand.traverse(function(node) {
+                    if (node.isMesh) {
+                        node.castShadow = true;
+                        node.receiveShadow = true;
+                    }
+                });
+                monitorStand.position.set(0, 0, 0);
+                scene.add(monitorStand);
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if (monitorStand) {
+                    monitorStand.rotation.y += 0.005;
+                }
+                if (renderer && scene && camera) {
+                    renderer.render(scene, camera);
+                }
+            }
+
+            function getCurrentQuoteData() {
+                var modelTypeInput = document.getElementById('modelType');
+                var wInput = document.getElementById('width');
+                var dInput = document.getElementById('depth');
+                var hInput = document.getElementById('height');
+                var finishInput = document.getElementById('finish');
+                var userNameInput = document.getElementById('user_name');
+                var userPhoneInput = document.getElementById('user_phone');
+                var userEmailInput = document.getElementById('user_email');
+                var customerRequestInput = document.getElementById('customer_request');
+
+                var modelType = modelTypeInput ? modelTypeInput.value : '36t';
+                var w = parseInt(wInput ? wInput.value : 800, 10) || 800;
+                var d = parseInt(dInput ? dInput.value : 220, 10) || 220;
+                var h = parseInt(hInput ? hInput.value : 100, 10) || 100;
+
+                var clampedW = Math.min(Math.max(w, 300), 1000);
+                var clampedD = Math.min(Math.max(d, 200), 230);
+                var clampedH = Math.min(Math.max(h, 80), 200);
+
+                var wRatio = (clampedW - 300) / (1000 - 300);
+                var dRatio = (clampedD - 200) / (230 - 200);
+                var hRatio = (clampedH - 80) / (200 - 80);
+
+                var startPrice = (modelType === '54t') ? 43000 : 39000;
+                var maxSpan = (modelType === '54t') ? 55000 : 50000;
+
+                var wAdd = maxSpan * 0.65 * wRatio;
+                var dAdd = maxSpan * 0.15 * dRatio;
+                var hAdd = maxSpan * 0.20 * hRatio;
+
+                var rawPrice = startPrice + wAdd + dAdd + hAdd;
+                var productPrice = Math.round(rawPrice / 1000) * 1000;
+                var finishPrice = (finishInput && finishInput.value === 'oil') ? 5000 : 0;
+
+                var totalPrice = productPrice + finishPrice;
+                var naverQty = Math.round(totalPrice / 1000);
+
+                var modelText = getModelLabelText();
+                var specText = "가로 " + w + " × 세로 " + d + " × 높이 " + h + " mm";
+                var woodText = "고무나무";
+                var finishText = getFinishLabelText();
+                var totalPriceText = totalPrice.toLocaleString() + "원";
+                var naverQtyText = naverQty + "개 (1,000원 단위)";
+                var finalConfigStr = "[가로 " + w + " × 세로 " + d + " × 높이 " + h + " mm] 상판 " + ((modelType === '54t') ? '54T' : '36T') + ", 좌우 측판 36T, 뒤판 기본구성 air line (전선 공간 )마감";
+                var reqText = (customerRequestInput && customerRequestInput.value.trim()) ? customerRequestInput.value.trim() : "요청사항 없음";
+
+                return {
+                    w: w,
+                    d: d,
+                    h: h,
+                    modelType: modelType,
+                    modelText: modelText,
+                    specText: specText,
+                    woodText: woodText,
+                    finishText: finishText,
+                    totalPriceText: totalPriceText,
+                    naverQtyNumText: naverQty + "개",
+                    naverQtyText: naverQtyText,
+                    finalConfigStr: finalConfigStr,
+                    userName: userNameInput ? userNameInput.value.trim() : "",
+                    userPhone: userPhoneInput ? userPhoneInput.value.trim() : "",
+                    userEmail: userEmailInput ? userEmailInput.value.trim() : "",
+                    customerRequest: reqText
+                };
+            }
+
+            function syncHiddenMailFields(data) {
+                document.getElementById('mail_model_type').value = data.modelText;
+                document.getElementById('mail_spec').value = data.specText;
+                document.getElementById('mail_outer_wood').value = data.woodText;
+                document.getElementById('mail_finish').value = data.finishText;
+                document.getElementById('mail_total_price').value = data.totalPriceText;
+                document.getElementById('mail_naver_qty').value = data.naverQtyText;
+                document.getElementById('mail_user_phone').value = data.userPhone;
+                document.getElementById('mail_customer_request').value = data.customerRequest;
+                document.getElementById('mail_privacy_consent').value = "동의함 (필수)";
+            }
+
+            function calculate() {
+                var wInput = document.getElementById('width');
+                var dInput = document.getElementById('depth');
+                var hInput = document.getElementById('height');
+                var validationMsg = document.getElementById('validationMsg');
+                var finalConfigText = document.getElementById('finalConfigText');
+                var submitBtn = document.getElementById('submitBtn');
+
+                var data = getCurrentQuoteData();
+
+                var descTitle = document.getElementById('thicknessDescTitle');
+                var descText = document.getElementById('thicknessDescText');
+
+                if (data.modelType === '54t') {
+                    descTitle.textContent = "■ 고무나무 고급형 54T 구조 안내";
+                    descText.textContent = "상판과 하부 프레임 간의 정밀한 이중 레이어 단차 설계를 통해, 볼륨감과 입체적인 깊이를 더한 디자인 입니다.";
+                    finalConfigText.textContent = "[가로 " + data.w + " × 세로 " + data.d + " × 높이 " + data.h + " mm] 상판 54T, 좌우 측판 36T, 뒤판 기본구성 air line (전선 공간 )마감으로 제작 됩니다.";
+                } else {
+                    descTitle.textContent = "■ 기본형 36T 구조 안내 (듀얼 레이어 표준)";
+                    descText.textContent = "겉판(18T) + 속판(18T) 이중 결합 구조로 깔끔하고 슬림하며 처짐 없이 튼튼합니다.";
+                    finalConfigText.textContent = "[가로 " + data.w + " × 세로 " + data.d + " × 높이 " + data.h + " mm] 상판 36T, 좌우 측판 36T, 뒤판 기본구성 air line (전선 공간 )마감으로 제작 됩니다.";
+                }
+
+                var isValid = true;
+                var errMsg = "";
+
+                if (!isFinishConfirmed) {
+                    isValid = false;
+                    errMsg = "1번 친환경 오일 마감 선택 후 [오일 마감 확인 완료] 버튼을 눌러주세요.";
+                } else if (!isModelConfirmed) {
+                    isValid = false;
+                    errMsg = "2번 모델 타입 선택 후 [모델 확인 완료] 버튼을 눌러주세요.";
+                } else if (data.w < 300 || data.w > 1000) {
+                    isValid = false;
+                    errMsg = "가로 길이는 300mm ~ 1000mm 사이로 입력해주세요.";
+                } else if (data.d < 200 || data.d > 230) {
+                    isValid = false;
+                    errMsg = "세로 깊이는 200mm ~ 230mm 사이로 입력해주세요.";
+                } else if (data.h < 80 || data.h > 200) {
+                    isValid = false;
+                    errMsg = "높이는 80mm ~ 200mm 사이로 입력해주세요.";
+                } else if (!isDimensionConfirmed) {
+                    isValid = false;
+                    errMsg = "3번 규격 및 치수 확인 후 [치수 확인 완료] 버튼을 눌러주세요.";
+                } else if (!isFinalConfigConfirmed) {
+                    isValid = false;
+                    errMsg = "4번 최종 구성 안내 확인 후 [최종 구성 확인 완료] 버튼을 눌러주세요.";
+                }
+
+                if (!isValid) {
+                    validationMsg.textContent = errMsg;
+                    validationMsg.classList.remove('hidden');
+                    submitBtn.disabled = true;
+                    submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                } else {
+                    validationMsg.classList.add('hidden');
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+
+                document.getElementById('summaryModel').textContent = data.modelText;
+                document.getElementById('summarySpec').textContent = data.specText;
+                document.getElementById('summaryWood').textContent = data.woodText;
+                document.getElementById('summaryOptions').textContent = data.finishText;
+                document.getElementById('totalPrice').textContent = data.totalPriceText;
+                document.getElementById('naverQty').textContent = data.naverQtyNumText;
+
+                syncHiddenMailFields(data);
+                update3DModel(data.w, data.d, data.h, data.modelType);
+            }
+
+            function bindEvents() {
+                document.getElementById('outerWood').addEventListener('change', function() {
+                    isFinishConfirmed = false;
+                    isModelConfirmed = false;
+                    isDimensionConfirmed = false;
+                    isFinalConfigConfirmed = false;
+                    syncStepConfirmUI();
+                    calculate();
+                });
+
+                document.getElementById('finish').addEventListener('change', function() {
+                    isFinishConfirmed = false;
+                    isModelConfirmed = false;
+                    isDimensionConfirmed = false;
+                    isFinalConfigConfirmed = false;
+                    syncStepConfirmUI();
+                    calculate();
+                });
+
+                document.getElementById('finishConfirmBtn').addEventListener('click', function() {
+                    isFinishConfirmed = true;
+                    syncStepConfirmUI();
+                    calculate();
+                });
+
+                document.getElementById('modelType').addEventListener('change', function() {
+                    isModelConfirmed = false;
+                    isDimensionConfirmed = false;
+                    isFinalConfigConfirmed = false;
+                    syncStepConfirmUI();
+                    calculate();
+                });
+
+                document.getElementById('modelConfirmBtn').addEventListener('click', function() {
+                    if (!isFinishConfirmed) {
+                        alert('먼저 1번 항목의 [오일 마감 확인 완료] 버튼을 눌러주세요.');
+                        return;
+                    }
+                    isModelConfirmed = true;
+                    syncStepConfirmUI();
+                    calculate();
+                });
+
+                ['width', 'depth', 'height'].forEach(function(id) {
+                    document.getElementById(id).addEventListener('input', function() {
+                        isDimensionConfirmed = false;
+                        isFinalConfigConfirmed = false;
+                        syncStepConfirmUI();
+                        calculate();
+                    });
+                });
+
+                document.getElementById('dimensionConfirmBtn').addEventListener('click', function() {
+                    if (!isFinishConfirmed || !isModelConfirmed) {
+                        alert('먼저 1번 마감 확인과 2번 모델 확인을 완료해주세요.');
+                        return;
+                    }
+                    var w = parseInt(document.getElementById('width').value, 10);
+                    var d = parseInt(document.getElementById('depth').value, 10);
+                    var h = parseInt(document.getElementById('height').value, 10);
+
+                    if (isNaN(w) || w < 300 || w > 1000) {
+                        alert('가로 길이는 300mm ~ 1000mm 사이로 입력해주세요.');
+                        document.getElementById('width').focus();
+                        return;
+                    }
+                    if (isNaN(d) || d < 200 || d > 230) {
+                        alert('세로 깊이는 200mm ~ 230mm 사이로 입력해주세요.');
+                        document.getElementById('depth').focus();
+                        return;
+                    }
+                    if (isNaN(h) || h < 80 || h > 200) {
+                        alert('높이는 80mm ~ 200mm 사이로 입력해주세요.');
+                        document.getElementById('height').focus();
+                        return;
+                    }
+
+                    isDimensionConfirmed = true;
+                    syncStepConfirmUI();
+                    calculate();
+                });
+
+                document.getElementById('finalConfigConfirmBtn').addEventListener('click', function() {
+                    if (!isFinishConfirmed || !isModelConfirmed || !isDimensionConfirmed) {
+                        alert('1~3번 항목 확인을 먼저 완료해주세요.');
+                        return;
+                    }
+                    isFinalConfigConfirmed = true;
+                    syncStepConfirmUI();
+                    calculate();
+                });
+
+                document.getElementById('user_phone').addEventListener('input', checkPhoneRealtime);
+
+                document.getElementById('order-form').addEventListener('submit', function(event) {
+                    event.preventDefault();
+
+                    if (!isFinishConfirmed) {
+                        alert('1번 친환경 오일 마감 선택 후 [오일 마감 확인 완료] 버튼을 먼저 눌러주세요.');
+                        document.getElementById('finishConfirmBtn').focus();
+                        return;
+                    }
+
+                    if (!isModelConfirmed) {
+                        alert('2번 모델 타입 선택 후 [모델 확인 완료] 버튼을 먼저 눌러주세요.');
+                        document.getElementById('modelConfirmBtn').focus();
+                        return;
+                    }
+
+                    if (!isDimensionConfirmed) {
+                        alert('3번 규격 및 치수 확인 후 [치수 확인 완료] 버튼을 먼저 눌러주세요.');
+                        document.getElementById('dimensionConfirmBtn').focus();
+                        return;
+                    }
+
+                    if (!isFinalConfigConfirmed) {
+                        alert('4번 최종 구성 안내 확인 후 [최종 구성 확인 완료] 버튼을 먼저 눌러주세요.');
+                        document.getElementById('finalConfigConfirmBtn').focus();
+                        return;
+                    }
+
+                    var phoneInput = document.getElementById('user_phone');
+                    var phoneCheck = validatePhoneNumber(phoneInput.value);
+                    if (!phoneCheck.valid) {
+                        alert(phoneCheck.message);
+                        phoneInput.focus();
+                        return;
+                    }
+                    phoneInput.value = phoneCheck.formatted;
+
+                    var emailInput = document.getElementById('user_email');
+                    var emailVal = emailInput.value.trim();
+                    var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                    if (!emailRegex.test(emailVal)) {
+                        alert('올바른 이메일 주소 형식을 입력해 주세요. (예: example@naver.com)');
+                        emailInput.focus();
+                        return;
+                    }
+
+                    var data = getCurrentQuoteData();
+                    data.userPhone = phoneCheck.formatted;
+                    syncHiddenMailFields(data);
+
+                    var submitBtn = document.getElementById('submitBtn');
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<span>주문 접수 및 이메일 전송 중...</span>';
+
+                    var serviceID = "service_n7a2zzq";
+                    var templateID = "template_4ah1mxt";
+
+                    // EmailJS 템플릿에서 어떤 변수명을 쓰더라도 값이 들어가도록 다중 키 매핑
+                    var templateParams = {
+                        user_name: data.userName,
+                        user_phone: data.userPhone,
+                        mail_user_phone: data.userPhone,
+                        user_email: data.userEmail,
+                        to_email: data.userEmail,
+                        seller_email: "cass37@naver.com",
+                        recipient_role: "구매자/판매자 접수 내역",
+
+                        model_type: data.modelText,
+                        mail_model_type: data.modelText,
+                        spec: data.specText,
+                        mail_spec: data.specText,
+                        outer_wood: data.woodText,
+                        wood_type: data.woodText,
+                        mail_outer_wood: data.woodText,
+                        finish: data.finishText,
+                        finish_option: data.finishText,
+                        mail_finish: data.finishText,
+                        total_price: data.totalPriceText,
+                        mail_total_price: data.totalPriceText,
+                        naver_qty: data.naverQtyText,
+                        mail_naver_qty: data.naverQtyText,
+                        final_config: data.finalConfigStr,
+                        customer_request: data.customerRequest,
+                        mail_customer_request: data.customerRequest,
+                        privacy_consent: "동의함 (필수)",
+                        mail_privacy_consent: "동의함 (필수)",
+
+                        // 판매자용 / 구매자용 구분 안내 문구
+                        buyer_notice: "[구매자 확인용] SP테블탑 커스텀 주문 견적이 접수되었습니다. 네이버 스마트스토어에서 1,000원 단위 수량(" + data.naverQtyNumText + ")을 선택해 결제해 주세요.",
+                        seller_notice: "[판매자 접수용] 신규 SP테블탑 커스텀 주문제작서가 접수되었습니다. 고객 연락처(" + data.userPhone + ") 및 상세 사양을 확인해 주세요."
+                    };
+
+                    emailjs.send(serviceID, templateID, templateParams)
+                        .then(function(response) {
+                            alert('✔ 주문 접수와 이메일 발송이 성공적으로 완료되었습니다!\n\n이제 아래 안내에 따라 네이버 스마트스토어에서 결제를 진행해 주세요.');
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = '<span>SP테블탑으로 주문제작서 보내기</span>';
+                            document.getElementById('order-form').reset();
+                            isFinishConfirmed = false;
+                            isModelConfirmed = false;
+                            isDimensionConfirmed = false;
+                            isFinalConfigConfirmed = false;
+                            syncStepConfirmUI();
+                            checkPhoneRealtime();
+                            calculate();
+                        }, function(error) {
+                            alert('❌ 메일 전송에 실패했습니다. 다시 시도해주세요.\n에러내용: ' + JSON.stringify(error));
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = '<span>SP테블탑으로 주문제작서 보내기</span>';
+                        });
+                });
+            }
+
+            function startApp() {
+                bindEvents();
+                initTextures();
+                init3D();
+                syncStepConfirmUI();
+                calculate();
+                window.addEventListener('resize', onWindowResize);
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', startApp);
+            } else {
+                startApp();
+            }
+        })();
+    </script>
+</body>
+</html>
